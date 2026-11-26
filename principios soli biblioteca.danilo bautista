@@ -1,0 +1,134 @@
+from abc import ABC, abstractmethod
+
+
+# PRINCIPIO DE RESPONSABILIDAD UNICA (SRP)
+# Esta clase solamente guarda los datos de un libro.
+class Libro:
+    def __init__(self, titulo, autor):
+        self.titulo = titulo
+        self.autor = autor
+
+
+# PRINCIPIO DE SEGREGACION DE INTERFACES (ISP)
+# Separamos las acciones de guardar y consultar libros.
+# Una clase puede implementar solamente la interfaz que necesita.
+class GuardadorLibros(ABC):
+    @abstractmethod
+    def guardar(self, libro):
+        pass
+
+
+class ConsultorLibros(ABC):
+    @abstractmethod
+    def listar(self):
+        pass
+
+
+# Esta clase necesita guardar y consultar, por eso implementa ambas.
+class RepositorioMemoria(GuardadorLibros, ConsultorLibros):
+    def __init__(self):
+        self.libros = []
+
+    def guardar(self, libro):
+        self.libros.append(libro)
+
+    def listar(self):
+        return self.libros
+
+
+# PRINCIPIO DE ABIERTO/CERRADO (OCP)
+# La interfaz permite agregar nuevos tipos de notificacion
+# sin tener que modificar el servicio de biblioteca.
+class Notificador(ABC):
+    @abstractmethod
+    def enviar(self, mensaje):
+        pass
+
+
+class NotificadorEmail(Notificador):
+    def enviar(self, mensaje):
+        print("Email enviado:", mensaje)
+
+
+class NotificadorSMS(Notificador):
+    def enviar(self, mensaje):
+        print("SMS enviado:", mensaje)
+
+
+# PRINCIPIO DE INVERSION DE DEPENDENCIAS (DIP)
+# El servicio depende de interfaces (abstracciones), no de clases concretas.
+class BibliotecaService:
+    def __init__(self, guardador, consultor, notificador):
+        self.guardador = guardador
+        self.consultor = consultor
+        self.notificador = notificador
+
+    def registrar_libro(self, libro):
+        self.guardador.guardar(libro)
+        mensaje = "Se registro el libro: " + libro.titulo
+        self.notificador.enviar(mensaje)
+
+    def mostrar_libros(self):
+        libros = self.consultor.listar()
+
+        print("\nLibros registrados:")
+        if len(libros) == 0:
+            print("Todavia no hay libros.")
+        else:
+            for libro in libros:
+                print("-", libro.titulo, "| Autor:", libro.autor)
+
+
+# PROGRAMA PRINCIPAL
+repositorio = RepositorioMemoria()
+notificador = NotificadorEmail()
+
+biblioteca = BibliotecaService(
+    repositorio,
+    repositorio,
+    notificador
+)
+
+libro1 = Libro("El principito", "Antoine de Saint-Exupery")
+libro2 = Libro("1984", "George Orwell")
+
+biblioteca.registrar_libro(libro1)
+biblioteca.registrar_libro(libro2)
+biblioteca.mostrar_libros()
+
+
+# PRINCIPIO DE SUSTITUCION DE LISKOV (LSP)
+# Podemos reemplazar el notificador de email por uno de SMS
+# sin cambiar el funcionamiento de BibliotecaService.
+print("\nProbando otro tipo de notificacion:")
+notificador_sms = NotificadorSMS()
+
+biblioteca_sms = BibliotecaService(
+    repositorio,
+    repositorio,
+    notificador_sms
+)
+
+libro3 = Libro("Fahrenheit 451", "Ray Bradbury")
+biblioteca_sms.registrar_libro(libro3)
+biblioteca_sms.mostrar_libros()
+
+
+# EJEMPLO DE EXTENSION (OCP)
+# Para agregar otro canal, alcanza con crear una nueva clase
+# que implemente Notificador. No hace falta modificar BibliotecaService.
+class NotificadorWhatsApp(Notificador):
+    def enviar(self, mensaje):
+        print("WhatsApp enviado:", mensaje)
+
+
+print("\nProbando una nueva notificacion:")
+notificador_whatsapp = NotificadorWhatsApp()
+biblioteca_whatsapp = BibliotecaService(
+    repositorio,
+    repositorio,
+    notificador_whatsapp
+)
+
+libro4 = Libro("La isla del tesoro", "Robert Louis Stevenson")
+biblioteca_whatsapp.registrar_libro(libro4)
